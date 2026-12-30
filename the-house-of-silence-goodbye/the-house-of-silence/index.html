@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The House of Silence</title>
+  <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+  <!-- screen effects: dark edges, film grain and a red pulse when danger is close -->
+  <div id="vignette"></div>
+  <div id="grain"></div>
+  <div id="fear"></div>
+
+  <!-- heads-up display -->
+  <div id="dot"></div>
+  <div id="prompt"></div>
+  <div id="msg"></div>
+  <div id="hud">F flashlight &middot; H distance &middot; G optional objective &middot; B bag</div>
+  <div id="quests" style="display:none">
+    <div id="objective">
+      <div id="objhead"><span id="missiontitle">MISSION 1 of 5</span><span id="objstep"></span></div>
+      <div id="objtext"></div>
+      <div id="objbar"><i></i></div>
+    </div>
+    <div id="sidequest"></div>
+  </div>
+  <div id="guide"><div id="arrow"></div><span id="guidetext"></span></div>
+  <div id="stam"><i></i></div>
+  <button id="bag" type="button" title="Bag (B)">
+    <svg viewBox="0 0 48 48" width="40" height="40">
+      <path d="M14 14c0-6 4-9 10-9s10 3 10 9" fill="none" stroke="#d8c8a0" stroke-width="3"/>
+      <rect x="9" y="14" width="30" height="28" rx="8" fill="#5a3a24" stroke="#d8c8a0" stroke-width="2"/>
+      <rect x="15" y="26" width="18" height="12" rx="3" fill="#3a2416" stroke="#d8c8a0" stroke-width="1.5"/>
+      <path d="M9 22h30" stroke="#d8c8a0" stroke-width="1.5"/>
+    </svg>
+    <span id="bagcount">0</span>
+    <span id="baghint">B</span>
+  </button>
+  <div id="toast"></div>
+  <div id="banner"><b></b><span></span></div>
+
+  <!-- the bag and journal (press B) -->
+  <div id="bagpanel">
+    <div class="bagbox">
+      <h2>BAG <span id="bagcap"></span></h2>
+      <div id="slots"></div>
+      <h3>JOURNAL</h3>
+      <ul id="journal"></ul>
+      <p class="bagfoot">Press B to close</p>
+    </div>
+  </div>
+
+  <!-- full-screen overlays -->
+  <div id="hide"></div>
+  <div id="dead">SHE FOUND YOU</div>
+  <div id="end">
+    <h1></h1>
+    <h2></h2>
+    <p></p>
+    <button onclick="location.reload()">Play again</button>
+  </div>
+  <!-- opening story: a click begins the sound, then the lines play -->
+  <div id="intro">
+    <button id="introbegin" type="button">Click to begin</button>
+    <p id="introline"></p>
+    <button id="introskip" type="button">SKIP  ▸</button>
+  </div>
+
+  <!-- title screen -->
+  <div id="menu">
+    <h1>THE HOUSE OF SILENCE</h1>
+    <p class="tag">Lily is still inside.</p>
+    <div class="btns">
+      <button id="btnStart" type="button">START GAME</button>
+      <button id="btnSettings" type="button">SETTINGS</button>
+      <button id="btnHow" type="button">HOW TO PLAY</button>
+    </div>
+    <p class="small">Headphones recommended.</p>
+  </div>
+
+  <!-- settings -->
+  <div id="settings" class="panel">
+    <div class="box">
+      <h2>SETTINGS</h2>
+      <label>Mouse sensitivity <span id="sensval"></span><input id="setSens" type="range" min="0.3" max="2" step="0.05"></label>
+      <label>Sound volume <span id="sfxval"></span><input id="setSfx" type="range" min="0" max="1" step="0.05"></label>
+      <label>Music volume <span id="musicval"></span><input id="setMusic" type="range" min="0" max="1" step="0.05"></label>
+      <label>Graphics
+        <select id="setGfx"><option value="high">High</option><option value="low">Low (faster)</option></select>
+      </label>
+      <label class="check"><input id="setFull" type="checkbox"> Full screen</label>
+      <button class="back" type="button">BACK</button>
+    </div>
+  </div>
+
+  <!-- how to play -->
+  <div id="howto" class="panel">
+    <div class="box">
+      <h2>HOW TO PLAY</h2>
+      <table>
+        <tr><td>W A S D</td><td>Move</td></tr>
+        <tr><td>Mouse</td><td>Look around</td></tr>
+        <tr><td>Shift</td><td>Run (uses stamina, shown bottom left)</td></tr>
+        <tr><td>E</td><td>Interact, take items, open doors, read</td></tr>
+        <tr><td>F</td><td>Flashlight on and off</td></tr>
+        <tr><td>Click / R</td><td>Swing the sword</td></tr>
+        <tr><td>Right click / Q</td><td>Hold to block with the shield</td></tr>
+        <tr><td>H</td><td>Show or hide the distance</td></tr>
+        <tr><td>G</td><td>Show the optional objective (press again to go back)</td></tr>
+        <tr><td>B</td><td>Open the bag: items, journal and clues</td></tr>
+      </table>
+      <p class="tip">Some clues only show up when you light them with the flashlight. Read everything you pick up.</p>
+      <button class="back" type="button">BACK</button>
+    </div>
+  </div>
+
+  <!-- Three.js r128 (plain script, global THREE) and its mirror helper -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <!-- the game, in load order -->
+  <script src="js/config.js"></script>
+  <script src="js/core/scene.js"></script>
+  <script src="js/core/helpers.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/ui.js?v=2"></script>
+  <script src="js/core/props.js?v=2"></script>
+  <script src="js/core/lighting.js"></script>
+  <script src="js/systems/lily.js?v=26"></script>
+  <script src="js/world/bedroom.js?v=6"></script>
+  <script src="js/world/hallway.js?v=3"></script>
+  <script src="js/world/study.js"></script>
+  <script src="js/systems/chase.js"></script>
+  <script src="js/world/master-bedroom.js"></script>
+  <script src="js/world/stairs.js?v=5"></script>
+  <script src="js/world/kitchen.js?v=3"></script>
+  <script src="js/world/basement.js?v=23"></script>
+  <script src="js/world/altar.js?v=20"></script>
+  <script src="js/world/old-cellar.js?v=3"></script>
+  <script src="js/systems/finale.js?v=28"></script>
+  <script src="js/systems/final-walk.js?v=26"></script>
+  <script src="js/world/dining-room.js"></script>
+  <script src="js/world/living-room.js?v=2"></script>
+  <script src="js/world/foyer.js"></script>
+  <script src="js/world/storage-room.js"></script>
+  <script src="js/world/bathroom.js"></script>
+  <script src="js/world/library.js?v=3"></script>
+  <script src="js/world/guest-rooms.js"></script>
+  <script src="js/world/tea-table.js"></script>
+  <script src="js/world/ballroom.js?v=4"></script>
+  <script src="js/world/linen-room.js"></script>
+  <script src="js/world/kitchen-passage.js"></script>
+  <script src="js/world/ground-atmosphere.js?v=2"></script>
+  <script src="js/world/nursery.js"></script>
+  <script src="js/systems/secret-ending.js"></script>
+  <script src="js/systems/outside.js?v=4"></script>
+  <script src="js/systems/knockout.js?v=3"></script>
+  <script src="js/systems/interaction.js?v=6"></script>
+  <script src="js/world/room-upgrades.js"></script>
+  <script src="js/systems/guest-scare.js"></script>
+  <script src="js/world/attic.js?v=5"></script>
+  <script src="js/world/netherworld.js?v=33"></script>
+  <script src="js/systems/tension.js"></script>
+  <script src="js/systems/returns.js"></script>
+  <script src="js/systems/player.js?v=23"></script>
+  <script src="js/world/armory.js?v=4"></script>
+  <script src="js/world/tentacles.js"></script>
+  <script src="js/systems/menu.js"></script>
+  <script src="js/systems/objectives.js?v=20"></script>
+  <script src="js/systems/guide.js?v=21"></script>
+  <script src="js/systems/needed.js"></script>
+  <script src="js/systems/atmosphere.js"></script>
+  <script src="js/systems/haunting.js"></script>
+  <script src="js/systems/hallway-events.js?v=4"></script>
+  <script src="js/world/deep-cellar.js?v=20"></script>
+  <script src="js/systems/body.js?v=2"></script>
+  <script src="js/systems/reunion.js?v=29"></script>
+  <script src="js/world/polish.js?v=2"></script>
+  <script src="js/world/exterior.js?v=4"></script>
+  <script src="js/world/models.js?v=9"></script>
+  <script src="js/main.js?v=31"></script>
+</body>
+</html>
+
